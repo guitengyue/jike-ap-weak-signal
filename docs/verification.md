@@ -6,6 +6,9 @@
 
 - **现场定制版本**：AX1800MI、AX5RM 的 `7.1_2022032400`，以及 N3000 的 `7.2_2022111500`、`8.0_2024061700`，做过真机重启、业务接口阈值回读和本机 ARM 判断测试。安装方式及管理页验收见[原厂 AP 实装记录](getting-started.md)。
 - **公开工具**：用三个匹配的原厂模块分别构建默认补丁和带设备豁免的补丁，检查模块结构，运行了 62,880 组 ARM 判断用例。公开剔除脚本在 Lua 5.1 和 LuaJIT 2.1 上分别通过了 36 个模拟场景。公开版的真实空口行为仍需在目标 AP 上测试。
+- **新整理的整套安装包**：包含持久后台、网页及本地安装恢复脚本。生成的本机重建程序已对三版本、默认和单 MAC 豁免分别验证，与电脑生成结果逐字节一致；本机 ARM 测试的执行框架另通过 125,760 组仿真用例。安装器的文件与重启流程在隔离的模拟目录中验证，尚未将新包重新安装到真机。
+
+常驻程序的 46 项模拟和网页 API 的 34 项模拟均在 Lua 5.1、LuaJIT 2.1 通过，覆盖阈值、过期采样、业务接口变化、权限校验和配置保存。单机配置、安装器流程与安装包完整性另有 24 项 Python 测试，包含确认期间超时后不得重新启用的情况。
 
 <details>
 <summary>怎样在电脑复核公开工具？</summary>
@@ -23,6 +26,25 @@ python tests/test_umac.py stock-ax.ko stock-n3000-7.2.ko stock-n3000-8.0.ko
 lua tests/test_kick.lua
 # 或
 luajit tests/test_kick.lua
+```
+
+新增配置、运行时和网页测试不需要 AP：
+
+```sh
+python tests/test_profiles.py
+python tests/test_lifecycle.py
+python tests/test_bundle.py
+lua tests/test_runtime.lua
+lua tests/test_web.lua
+```
+
+`test_lifecycle.py` 需要 Bash，Windows 可使用 Git Bash；测试将设备路径映射到临时目录，替换重启和设备命令。它验证安装与恢复的流程，不会访问真实 AP 或证明内核加载成功。运行时与网页测试也可以使用 LuaJIT。
+
+原厂模块齐备时，复核新生成的 AP 脚本：
+
+```sh
+python -m pip install keystone-engine==0.9.2 unicorn==2.1.4 lupa==2.8
+python tests/test_ap_artifacts.py stock-ax.ko stock-n3000-7.2.ko stock-n3000-8.0.ko
 ```
 
 </details>
@@ -63,4 +85,4 @@ luajit tests/test_kick.lua
 
 ## 测完后恢复
 
-使用单次启动示例时，停止前台剔除脚本，逐接口恢复 `-90`，撤销 `armed` 后重启，并核对原厂模块摘要、无线连接及数据传输。完整命令见[退出试用与恢复原厂](boot-trial.md#restore)。已安装现场定制版本的设备按其管理页关停和对应版本的回退流程处理。
+使用整套安装包时，按[恢复原厂](install.md#restore)执行 `restore`，重启后执行 `stock` 核验。使用单次启动示例时，停止前台剔除脚本，逐接口恢复 `-90`，撤销 `armed` 后重启，命令见[退出单次试用](boot-trial.md#restore)。现场定制版本使用其原配的恢复脚本。

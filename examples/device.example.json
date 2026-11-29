@@ -1,0 +1,11 @@
+{
+  "host": "192.0.2.10",
+  "model": "AX1800MI",
+  "version": "7.1_2022032400",
+  "management_mac": "02:00:00:00:00:10",
+  "serial": "",
+  "business": {},
+  "exempt_mac": null,
+  "admit": -75,
+  "kick": -82
+}

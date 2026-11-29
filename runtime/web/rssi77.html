@@ -1,0 +1,72 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>弱信号接入与剔除</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#333;font:14px/1.5 Arial,"Microsoft YaHei",sans-serif}
+main{border:1px solid #ddd;padding:12px 18px}h2{font-size:17px;font-weight:500;margin:0 0 8px}
+form{margin:0}label{display:block;margin:6px 0}label span{display:inline-block;min-width:9em}input[type=number]{width:75px;padding:4px;border:1px solid #aaa;border-radius:3px}
+button{font:inherit;color:white;background:#337ab7;border:1px solid #2e6da4;border-radius:4px;margin:6px 12px 4px 0;padding:4px 14px}button:disabled{opacity:.6}
+p{margin:4px 0;color:#555}output{display:block;margin:5px 0;min-height:1.5em}.error{color:#a22}
+</style></head><body><main><h2>弱信号接入与剔除</h2>
+<form id="policy"><label><input id="enabled" type="checkbox" disabled> 在本 AP 的业务 Wi-Fi 启用</label>
+<label><span>拒绝接入阈值</span><input id="admit" type="number" value="-75" min="-89" max="-31" step="1" required disabled> dBm</label>
+<label><span>已连接终端剔除阈值</span><input id="kick" type="number" value="-82" min="-110" max="-40" step="1" required disabled> dBm</label>
+<p>低于接入阈值时拒绝连接。已连接终端连续 3 次出现低于剔除阈值的新读数时断开。</p>
+<button id="save" disabled>保存弱信号策略</button><output id="state" aria-live="polite">正在读取…</output></form></main>
+<script src="/rssi77-config.js"></script>
+<script>
+(function () {
+  'use strict';
+  var path='/cgi-bin/api/admin/network/wireless_general';
+  var form=document.getElementById('policy'), on=document.getElementById('enabled'),
+      admit=document.getElementById('admit'), kick=document.getElementById('kick'),
+      save=document.getElementById('save'), state=document.getElementById('state');
+  var busy=false, loaded=false, dirty=false, queuedWrite=false;
+  function message(s, error){state.textContent=s;state.className=error?'error':'';}
+  function controls(){on.disabled=!loaded||busy;admit.disabled=kick.disabled=on.disabled||!on.checked;save.disabled=!loaded||busy||!dirty;}
+  function render(data){
+    if(!dirty){
+      on.checked=!!data.configured && data.admit!==0;
+      if(on.checked){admit.value=data.admit;kick.value=data.kick;}
+    }
+    var labels={running:'运行中',disabled:'已关闭',pending:'已保存，等待 AP 应用',stale:'尚未收到近期运行状态',unconfigured:'尚无有效配置'};
+    var label=labels[data.status]||'运行状态未知';
+    if(data.configured && data.admit!==0) label+=' · 已保存接入 '+data.admit+' / 剔除 '+data.kick+' dBm';
+    if(data.total>0) label+=' · 已应用 '+data.applied+'/'+data.total+' 个接口';
+    if(data.trial) label+=' · 试运行中，需在安装终端确认';
+    message(label,false);
+  }
+  function request(write){
+    if(busy){if(write)queuedWrite=true;return;}
+    var a=on.checked?Number(admit.value):0,k=on.checked?Number(kick.value):0;
+    if(write && on.checked && (!admit.value||!kick.value||!isFinite(a)||!isFinite(k)||a%1||k%1||a< -89||a> -31||k< -110||k> -40||k>=a)){
+      message('请输入有效整数，且剔除阈值应低于接入阈值。',true);return;
+    }
+    busy=true;
+    if(write){controls();message('正在保存…',false);}
+    var xhr=new XMLHttpRequest();
+    xhr.open(write?'POST':'GET',path+(write?'edit':'view')+'?rssi_policy=1',true);
+    if(window.RSSI77_AUTH==='header'){
+      try{if(window.sessionStorage.stok) xhr.setRequestHeader('sysauth',window.sessionStorage.stok);}catch(e){}
+    }
+    xhr.timeout=8000;
+    if(write){xhr.setRequestHeader('Content-Type','application/x-www-form-urlencoded');xhr.setRequestHeader('X-Rssi77-Policy','write');}
+    function done(){
+      busy=false;
+      var d;try{d=JSON.parse(xhr.responseText);}catch(e){}
+      if(xhr.status!==200||!d||d.ret!==1||!d.status){
+        message(d&&d.msg?d.msg:'无法读取或保存策略，请检查 AP 登录状态。',true);
+        if(!d||d.ret===-99)loaded=false;
+      }else{loaded=true;if(write)dirty=false;render(d);}
+      controls();
+      if(queuedWrite){queuedWrite=false;if(loaded&&dirty)request(true);}
+    }
+    xhr.onload=done;xhr.onerror=done;xhr.ontimeout=done;
+    xhr.send(write?'rssi_policy=1&admit='+a+'&kick='+k:null);
+  }
+  function change(){dirty=true;controls();}
+  on.onchange=change;admit.oninput=change;kick.oninput=change;
+  form.onsubmit=function(e){e.preventDefault();request(true);};
+  request(false);setInterval(function(){if(!document.hidden&&!dirty)request(false);},5000);
+}());
+</script></body></html>

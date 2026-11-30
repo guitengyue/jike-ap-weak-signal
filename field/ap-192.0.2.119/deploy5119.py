@@ -1,4 +1,4 @@
-"""为 192.0.2.119（AX1800MI，devname AP-4）部署弱信号接入与剔除功能。
+"""为 192.0.2.119（AX1800MI，devname AP-12）部署弱信号接入与剔除功能。
 
 由 弱信号控制/全网部署/retrofit-ap-198.51.101.67.py 逐段改写，保持同一套安全约束：
 
@@ -357,7 +357,7 @@ def backup(ap, restore_script):
     settings = decoder.decompress(base64.b64decode(b"".join(match[1].split()), validate=True), 4 * 1024 * 1024)
     if not decoder.eof or "myap" not in json.loads(settings):
         raise ValueError("配置备份格式无效")
-    directory = PILOT.parents[1] / "./backups/jike-ap-4" / (
+    directory = PILOT.parents[1] / "./backups/jike-ap-12" / (
         time.strftime("%Y%m%d-%H%M%S") + "-" + secrets.token_hex(3))
     directory.mkdir(parents=True, exist_ok=False)
     (directory / "原配置.cf").write_bytes(raw)

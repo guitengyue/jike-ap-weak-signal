@@ -197,6 +197,7 @@ def console_get_config(args) -> bytes:
 
 
 def cmd_probe(args):
+    """验证接口暴露与校验式。命中后设备会清 sos/hasac/acip 并写 updatecf —— 不是零副作用。"""
     r1, st1, _ = getrandom(args)
     print("getrandom #1 -> HTTP %s random=%r" % (st1, r1))
     if not r1:
@@ -214,6 +215,7 @@ def cmd_probe(args):
             print("\n[结论] 校验式命中：%s -> ret=1，random %s"
                   % (label, "已被消费（已进入 updatecf 分支）" if r3 != r1 else "未变化"))
             print("  checksum = md5(%r)" % ("%s=%s-%s" % (args.apmodel, r1, args.lanmac)))
+            print("  [!] 该 AP 的 myap.sos/hasac 已置 no、acip 已删除，请按 docs/root-method.md 的恢复方法回切。")
             return 0
     print("\n[结论] 候选校验码全部未命中（ret=0）")
     return 1

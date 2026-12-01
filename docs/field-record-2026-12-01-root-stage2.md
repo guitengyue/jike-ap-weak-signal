@@ -85,3 +85,47 @@ getrandom #1 -> HTTP 200 random='4c9b7879-704c-40'
 - 未使用 ARP 欺骗、未改动 DHCP option 43、未改动 AC 上的任何模板。
 - 未对无线驱动、弱信号策略、Wi-Fi 密码做写操作。
 - 未在任何脚本中内置口令；`10022` 使用现场既有口令，通过 `SSH_ASKPASS` / 环境变量传入，不落盘。
+
+## 6. probe 命中后的副作用与二次回切（20:26 – 20:35）
+
+第 3 节那次 `probe` 在校验通过后**真实执行了** `accmd` 处理函数，现场表现为 AP-7 脱离本地 AC 注册：
+
+```text
+$ uci get system.myap.private_ac   -> 198.51.101.185
+$ uci get system.myap.acip         -> Entry not found        # 被 accmd 删除
+$ uci get system.myap.hasac        -> no
+```
+
+处置（全部经 `10022` root 会话，未重启、未影响在线终端）：
+
+```sh
+uci set system.myap.private_ac='198.51.101.11'
+uci set system.myap.acip='198.51.101.11'
+uci set system.myap.acurl='http://198.51.101.11:60650/acreport'
+uci set system.myap.hasac='yes'
+uci delete system.myap.sos          # 部署前该键不存在，按基线删除
+uci commit system
+printf 'http://198.51.101.11:60650/acreport' > /tmp/hasac
+sed -i 's#198.51.101.185#198.51.101.11#g' /tmp/config.json
+rm -f /tmp/microac/updatecf /tmp/string.sh
+```
+
+停掉的 apreport 在 7.1 固件上没有 `pkill` / `nohup` 可用，也没有 procd 服务单元，用固件自带 busybox 守护拉起：
+
+```sh
+# 第一次尝试失败：sh: nohup: not found
+/sbin/start-stop-daemon -S -b -m -p /tmp/run/apreport.pid -x /usr/bin/lua -- /tmp/jike/apreport.lua
+```
+
+20:34:58 起恢复上报（pid 12441）：
+
+```text
+apreport[12441]: local ac:http://198.51.101.11:60650/acreport(7799b3d3...)[cost 3.2ms]
+apreport[12441]: fingerprint[7799b3d3...] not update, skip
+apreport[12441]: actable is empty, continue
+```
+
+两点结论，已写回 [root 方法](root-method.md#root-操作步骤)：
+
+1. `probe` 不是零副作用操作，命中校验即触发 `sos`/`hasac`/`acip` 清理，用完必须回切。
+2. `system.myap.aconline` 是云端绑定标志（该 AP 未绑定云端，长期为 `offline`），**不能**用它判断本地 AC 注册是否恢复；判据是 apreport 日志中的 `local ac:` 上报记录。

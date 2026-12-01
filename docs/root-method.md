@@ -121,6 +121,17 @@ python3 tools/microac/acd_god.py --payload-file payload.sh \
 
 `probe` 与 `acd_god.py` 默认都是 dry-run：`probe` 用惰性明文（解包后不是合法配置包，不会被应用），`acd_god.py` 不加 `--apply` 时回包不含 `cmd`。
 
+**`probe` 命中校验后不是零副作用。** 校验通过即执行 `accmd` 处理函数本体：删除 `/tmp/microac/random.txt`、置 `myap.sos=no`、`myap.hasac=no`、删除 `myap.acip` 并 `commit`、写 `/tmp/microac/updatecf`。惰性明文只保证配置不被改写，**标志位与 `acip` 会被清掉**，设备随即脱离原 AC 注册通道。`probe` 之后必须按"恢复方法"回切，逐台确认 `hasac=yes`、`acurl` 与 apreport 进程在跑。
+
+7.x 固件没有 `pkill` 与 `nohup`，也没有 procd 服务单元，`apreport` 被停掉后用固件自带 busybox 守护拉起：
+
+```sh
+/sbin/start-stop-daemon -S -b -m -p /tmp/run/apreport.pid -x /usr/bin/lua -- /tmp/jike/apreport.lua
+logread | grep apreport | tail -6      # 应出现 local ac:http://<真实 AC>:60650/acreport [...][cost x.xms]
+```
+
+`system.myap.aconline` 是**云端绑定**标志（日志里的"AP未在云端绑定(cache)"），未绑定云端的设备一直是 `offline`，不能用它判断本地 AC 注册是否恢复；以 apreport 日志与 AC 侧台账为准。
+
 载荷写 root 口令时不要写进仓库：`--pass-from-env` 从环境变量 `JK_ROOT_PASSWORD` 读取，`--salt` 缺省随机，脚本不内置口令。
 
 ## 登录方式、端口与验证方法
@@ -179,4 +190,4 @@ getrandom #1 -> HTTP 200 random='4c9b7879-704c-40'
 
 ## 风险须知
 
-本方法以 root 身份改写 AP 的运行配置并改变其管理归属，会让设备从原 AC 掉线。请只在**你自己拥有或已获得书面授权**的设备上操作：先跑 `probe`（只读），保留导出的配置包作为回滚包，逐台串行、逐台验证，完成后按上文回切。第一板块的弱信号功能不需要本方法，可直接使用。
+本方法以 root 身份改写 AP 的运行配置并改变其管理归属，会让设备从原 AC 掉线。请只在**你自己拥有或已获得书面授权**的设备上操作：先跑 `probe` 确认接口与校验式（注意它命中后会清 `sos`/`hasac`/`acip`，见上文），保留导出的配置包作为回滚包，逐台串行、逐台验证，完成后按上文回切并确认 apreport 已回到真实 AC。第一板块的弱信号功能不需要本方法，可直接使用。

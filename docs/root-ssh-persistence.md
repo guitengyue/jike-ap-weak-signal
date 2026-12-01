@@ -1,4 +1,6 @@
-# 集客 AP 重启后保留 root SSH
+# 第三部分：root 后重启继续保持 root
+
+[项目三大板块](../README.md) · [第一部分：免 root 弱信号剔除](no-root-weak-signal.md) · [第二部分：root 方法（待补充）](root-method.md)
 
 适用于**已经能够以 root 执行命令**、但重启后 SSH 入口或 root 密码恢复的设备。方法是在固件实际保留的配置目录保存服务和认证文件，再通过符号链接接回标准路径。
 

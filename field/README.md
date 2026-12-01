@@ -1,6 +1,6 @@
 # `field/`：现场原始脚本（已脱敏）
 
-所属板块：[第一部分：免 root 加入弱信号剔除](../docs/no-root-weak-signal.md) · [项目三大板块](../README.md)。本目录不是第二板块待补充的恩山 root 教程。
+所属板块：[第一部分：免 root 加入弱信号剔除](../docs/no-root-weak-signal.md) · [项目三大板块](../README.md)。本目录不是第二板块的恩山 root 方法。
 
 这里放的是**现场真正跑过的那一版脚本**：路径、型号、固件版本、序列号、MAC、接口清单都写死在每个文件里。仓库根目录的 `runtime/`、`tools/`、`tests/`、`examples/` 是同一套功能的通用化改写版（配置从 `examples/device.example.json` 读取，命令入口由使用者自备）。两边不要混用：现场版绑定设备，通用版绑定配置文件。
 

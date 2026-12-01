@@ -1,6 +1,6 @@
 # 第一部分：免 root 加入弱信号剔除
 
-[项目三大板块](../README.md) · [第二部分：root 方法（待补充）](root-method.md) · [第三部分：重启保持 root](root-ssh-persistence.md)
+[项目三大板块](../README.md) · [第二部分：root 的方法](root-method.md) · [第三部分：重启保持 root](root-ssh-persistence.md)
 
 本页保留项目原来的弱信号功能和使用说明。“免 root”指**不需要预先开启 root SSH，也不需要先完成独立的 root 教程**；原有部署通过已认证 Web 管理通道执行系统命令，安装过程和后台功能仍使用系统权限。
 

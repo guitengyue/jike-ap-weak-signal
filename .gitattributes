@@ -3,3 +3,4 @@
 *.lua text eol=lf
 *.py text eol=lf
 *.md text eol=lf
+tools/root-ssh/root-ssh text eol=lf
